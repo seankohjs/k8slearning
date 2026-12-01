@@ -67,27 +67,36 @@ Solutions are in `exercises/`. Try each one with `kubectl apply` first so you ca
 then do it the GitOps way: copy the file into `apps/podinfo/`, add it to `kustomization.yaml`, and push.
 (Argo CD ignores objects it didn't create, so a hand-applied policy stays until you delete it.)
 
+**Testing tip:** use a long-lived "probe" Pod and `kubectl exec` into it, rather than one-shot
+`kubectl run --rm` Pods. A brand-new Pod can send its first packets before the network-policy
+controller has learned its IP, so a one-shot test can wrongly *pass*. (`run -i --rm` can also hang
+if the container exits before kubectl attaches.)
+
 ### 7. Egress lockdown
 ```bash
-# Before: a temporary Pod with the podinfo label can reach the internet
-kubectl -n podinfo run egress-test --rm -it --restart=Never --labels app=podinfo \
-  --image=curlimages/curl -- curl -sS -m 5 -o /dev/null -w '%{http_code}\n' https://example.com
+# A probe Pod carrying the podinfo label, so the policy applies to it too
+kubectl -n podinfo run probe --labels app=podinfo --image=curlimages/curl --command -- sleep infinity
+kubectl -n podinfo wait --for=condition=Ready pod/probe
+
+kubectl -n podinfo exec probe -- curl -sS -m 5 -o /dev/null -w '%{http_code}\n' https://example.com   # 200
 
 kubectl apply -f exercises/01-egress-lockdown/networkpolicy.yaml
-# Run the same command again: it should time out. DNS still works:
-kubectl -n podinfo run dns-test --rm -it --restart=Never --labels app=podinfo \
-  --image=busybox -- nslookup kubernetes.default
+kubectl -n podinfo exec probe -- curl -sS -m 5 https://example.com             # times out
+kubectl -n podinfo exec probe -- curl -sS -m 5 http://argocd-server.argocd     # times out: other namespaces too
+kubectl -n podinfo exec probe -- nslookup kubernetes.default.svc.cluster.local # DNS still resolves
 ```
 Questions: why does DNS need its own rule? What would break if you removed it?
 
 ### 8. Ingress lockdown
 ```bash
 kubectl apply -f exercises/02-ingress-lockdown/networkpolicy.yaml
-# From `default`: blocked
-kubectl run tmp --rm -it --restart=Never --image=curlimages/curl -- curl -sS -m 5 http://podinfo.podinfo/version
-# From `client`: allowed
 kubectl create ns client
-kubectl -n client run tmp --rm -it --restart=Never --image=curlimages/curl -- curl -sS -m 5 http://podinfo.podinfo/version
+kubectl run probe --image=curlimages/curl --command -- sleep infinity              # in `default`
+kubectl -n client run probe --image=curlimages/curl --command -- sleep infinity
+kubectl wait --for=condition=Ready pod/probe; kubectl -n client wait --for=condition=Ready pod/probe
+
+kubectl exec probe -- curl -sS -m 5 http://podinfo.podinfo/version             # blocked (times out)
+kubectl -n client exec probe -- curl -sS -m 5 http://podinfo.podinfo/version   # allowed
 ```
 Questions: the policy allows port 9898, but the curl targets port 80. Why does it still work?
 What changes if both `namespaceSelector`s are put under one `-` list item?
@@ -104,7 +113,15 @@ kubectl -n podinfo get httproute podinfo -o yaml   # check status.parents: Accep
 Then make it permanent the GitOps way (move it into `apps/podinfo/`). If the exercise 8 policy is
 active, notice that it already allows `envoy-gateway-system`. Remove that rule and see what happens.
 
-Clean up the hand-applied objects with `kubectl delete -f exercises/<dir>/`.
+Bonus: read the comment in `platform/gateway/envoyproxy.yaml` on `externalTrafficPolicy`. Set it
+back to `Local` in Git and work out why `localhost:8000` stops answering. (Hint: which node does
+kind map port 8000 to, and which node is the Envoy Pod on? `kubectl get pods -A -o wide`.)
+
+Clean up:
+```bash
+kubectl delete -f exercises/01-egress-lockdown -f exercises/02-ingress-lockdown -f exercises/03-gateway-route
+kubectl -n podinfo delete pod probe; kubectl delete pod probe; kubectl delete ns client
+```
 
 ## Next stages
 
