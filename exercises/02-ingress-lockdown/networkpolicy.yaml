@@ -1,0 +1,26 @@
+# Exercise 2: lock down INBOUND (ingress) traffic to podinfo Pods.
+# Only Pods in the `client` namespace, and the Envoy gateway proxies, may
+# connect, and only on the container port. Everyone else is dropped.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: podinfo-ingress-allowlist
+  namespace: podinfo
+spec:
+  podSelector:
+    matchLabels:
+      app: podinfo
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        # Two separate list items = OR. (One item with both selectors = AND.)
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: client
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+      ports:
+        - protocol: TCP
+          port: 9898          # the Pod's port, not the Service's port 80

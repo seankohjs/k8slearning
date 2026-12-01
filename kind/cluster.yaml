@@ -1,11 +1,20 @@
 # Local learning cluster: 1 control plane + 2 workers.
-# The "gpu-sim" worker is labelled/tainted now so that later we can attach
+# The "gpu-sim" worker is labelled now so that later we can attach
 # simulated GPUs to it (fake-gpu-operator) and practise GPU scheduling.
+#
+# Port mapping: http://localhost:8000 on your Mac -> NodePort 30080 in the
+# cluster, which is where the Envoy Gateway listens (platform/gateway).
+# Port mappings only apply at cluster creation: `make down up` to change them.
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 name: k8slearning
 nodes:
   - role: control-plane
+    extraPortMappings:
+      - containerPort: 30080
+        hostPort: 8000
+        listenAddress: "127.0.0.1"
+        protocol: TCP
   - role: worker
     labels:
       workload-type: general

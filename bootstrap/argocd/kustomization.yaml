@@ -9,4 +9,5 @@ namespace: argocd
 
 resources:
   - namespace.yaml
+  - repo-envoy-oci.yaml
   - https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.1/manifests/install.yaml

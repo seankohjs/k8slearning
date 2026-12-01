@@ -1,0 +1,24 @@
+# Envoy Gateway controller, installed from its Helm chart (OCI registry).
+# Also installs the Gateway API CRDs (Gateway, HTTPRoute, ...).
+# Note: there's no Git folder here: the source is a Helm chart, rendered by Argo CD.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: envoy-gateway
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: docker.io/envoyproxy
+    chart: gateway-helm
+    targetRevision: v1.10.0
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: envoy-gateway-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true   # the Gateway API CRDs are too big for client-side apply

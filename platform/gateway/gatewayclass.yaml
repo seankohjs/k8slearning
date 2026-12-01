@@ -1,0 +1,13 @@
+# A GatewayClass says "Gateways of this class are implemented by Envoy Gateway",
+# and points at the EnvoyProxy settings above. Cluster-scoped.
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: envoy
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+  parametersRef:
+    group: gateway.envoyproxy.io
+    kind: EnvoyProxy
+    name: kind-nodeport
+    namespace: gateway

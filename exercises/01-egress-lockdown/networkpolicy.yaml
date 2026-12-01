@@ -1,0 +1,26 @@
+# Exercise 1: lock down OUTBOUND (egress) traffic from podinfo Pods.
+# Selected Pods may only do DNS lookups. Everything else going out is dropped.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: podinfo-egress-dns-only
+  namespace: podinfo
+spec:
+  podSelector:
+    matchLabels:
+      app: podinfo            # which Pods this policy applies to
+  policyTypes:
+    - Egress                  # only restrict outbound; inbound is untouched
+  egress:
+    - to:                     # allow DNS to CoreDNS in kube-system
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53

@@ -1,0 +1,21 @@
+# How Envoy Gateway should run the proxy Pods for our Gateway.
+# kind has no cloud load balancer, so instead of the default LoadBalancer
+# Service we use a NodePort pinned to 30080, which kind/cluster.yaml maps to
+# localhost:8000 on your Mac. On GKE you'd drop this and get a real LB.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: kind-nodeport
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        type: NodePort
+        patch:
+          type: StrategicMerge
+          value:
+            spec:
+              ports:
+                - port: 80
+                  nodePort: 30080
