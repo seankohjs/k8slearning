@@ -75,7 +75,7 @@ if the container exits before kubectl attaches.)
 ### 7. Egress lockdown
 ```bash
 # A probe Pod carrying the podinfo label, so the policy applies to it too
-kubectl -n podinfo run probe --labels app=podinfo --image=curlimages/curl --command -- sleep infinity
+kubectl -n podinfo run probe --labels app=podinfo --image=curlimages/curl --command -- sleep 3600
 kubectl -n podinfo wait --for=condition=Ready pod/probe
 
 kubectl -n podinfo exec probe -- curl -sS -m 5 -o /dev/null -w '%{http_code}\n' https://example.com   # 200
@@ -91,8 +91,8 @@ Questions: why does DNS need its own rule? What would break if you removed it?
 ```bash
 kubectl apply -f exercises/02-ingress-lockdown/networkpolicy.yaml
 kubectl create ns client
-kubectl run probe --image=curlimages/curl --command -- sleep infinity              # in `default`
-kubectl -n client run probe --image=curlimages/curl --command -- sleep infinity
+kubectl run probe --image=curlimages/curl --command -- sleep 3600              # in `default`
+kubectl -n client run probe --image=curlimages/curl --command -- sleep 3600
 kubectl wait --for=condition=Ready pod/probe; kubectl -n client wait --for=condition=Ready pod/probe
 
 kubectl exec probe -- curl -sS -m 5 http://podinfo.podinfo/version             # blocked (times out)
