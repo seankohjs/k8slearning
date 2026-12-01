@@ -12,6 +12,11 @@ spec:
     kubernetes:
       envoyService:
         type: NodePort
+        # Default is Local: only nodes running an Envoy Pod accept outside traffic.
+        # kind maps localhost:8000 to the control-plane node, which runs no Envoy
+        # Pod, so with Local the traffic is silently dropped. Cluster lets any
+        # node forward it (at the cost of hiding the real client IP).
+        externalTrafficPolicy: Cluster
         patch:
           type: StrategicMerge
           value:
