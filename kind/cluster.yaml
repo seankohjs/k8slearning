@@ -1,0 +1,14 @@
+# Local learning cluster: 1 control plane + 2 workers.
+# The "gpu-sim" worker is labelled/tainted now so that later we can attach
+# simulated GPUs to it (fake-gpu-operator) and practise GPU scheduling.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: k8slearning
+nodes:
+  - role: control-plane
+  - role: worker
+    labels:
+      workload-type: general
+  - role: worker
+    labels:
+      workload-type: gpu-sim

@@ -1,0 +1,22 @@
+# First real app: podinfo, a tiny demo web service.
+# Stand-in for a model server: later, apps/vllm will follow the same pattern.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: podinfo
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/seankohjs/k8slearning.git
+    targetRevision: main
+    path: apps/podinfo
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: podinfo
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

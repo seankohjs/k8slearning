@@ -1,0 +1,22 @@
+# The "app of apps". This is the ONLY thing applied by hand after Argo CD is
+# installed. It points at clusters/kind/, and every Application manifest in
+# that folder becomes an app Argo CD manages. To add an app: add a file there,
+# commit, push.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/seankohjs/k8slearning.git
+    targetRevision: main
+    path: clusters/kind
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

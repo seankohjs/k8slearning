@@ -1,0 +1,12 @@
+# Argo CD install, pinned to a specific release.
+# Applied once by hand (`make argocd`); after that Argo CD manages itself
+# from this same folder via clusters/kind/argocd.yaml.
+#
+# To upgrade Argo CD: bump the version in the URL, commit, push. Argo syncs it.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: argocd
+
+resources:
+  - namespace.yaml
+  - https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.1/manifests/install.yaml

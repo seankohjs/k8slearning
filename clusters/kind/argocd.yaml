@@ -1,0 +1,22 @@
+# Argo CD managing itself from bootstrap/argocd.
+# ServerSideApply is required: Argo CD's CRDs are too large for client-side apply.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/seankohjs/k8slearning.git
+    targetRevision: main
+    path: bootstrap/argocd
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: false   # never let a bad commit delete Argo CD itself
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
